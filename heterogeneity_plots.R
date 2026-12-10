@@ -88,7 +88,7 @@ pm_rejection_plots <- function(rates, alpha = 0.05, sigma_value = NULL) {
   methods <- unique(as.character(rates$analysis))
   V_taus <- sort(unique(rates$V_tau))
   alternatives <- V_taus[V_taus != 0]
-  alt_colours <- c("#0072B2", "#D55E00", "#009E73", "#CC79A7", "#E69F00", "#56B4E9")
+  alt_colours <- c("#0072B2", "#009E73", "#D55E00", "#CC79A7", "#E69F00", "#56B4E9")
   stopifnot(length(alternatives) <= length(alt_colours))
   V_tau_colours <- c("0" = "#222222",
                     setNames(alt_colours[seq_along(alternatives)], as.character(alternatives)))
@@ -120,7 +120,7 @@ pm_rejection_plots <- function(rates, alpha = 0.05, sigma_value = NULL) {
       geom_line(aes(group = curve_id, colour = V_tau_key, linetype = analysis),
                 linewidth = 0.8) +
       geom_point(aes(colour = V_tau_key, shape = analysis), size = 2.4) +
-      scale_colour_manual(name = expression(V_tau), values = V_tau_colours, labels = coefficient_labels) +
+      scale_colour_manual(name = expression(VTE), values = V_tau_colours, labels = coefficient_labels) +
       scale_linetype_manual(name = "Test", values = method_lines, breaks = methods) +
       scale_shape_manual(name = "Test", values = method_shapes, breaks = methods) +
       scale_x_continuous(breaks = sample_sizes, labels = scales::label_comma(accuracy = 1),

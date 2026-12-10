@@ -103,7 +103,7 @@ median_gaussian_bandwidth <- function(reference, max_pairs = Inf) {
   }
   
   d2 <- as.numeric(stats::dist(X))^2
-  sigma <- sqrt(stats::median(d2))
+  sigma <- sqrt(stats::median(d2)/2)
   
   if (!is.finite(sigma)) stop("The bandwidth is non-finite. Check the covariate scales.")
   if (sigma <= 0) {
