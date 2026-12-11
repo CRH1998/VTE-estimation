@@ -10,14 +10,14 @@ load("MainFiles/rough28112026_vs_Dukes.rda")
 results_df <- bind_rows(resl)
 
 
-results_df <- results_df %>%
-  mutate(
-    V_tau = case_when(
-      near(V_tau, 0.01041667, tol = 1e-6) ~ 0.12095,
-      near(V_tau, 0.04166667, tol = 1e-6) ~ 0.48379,
-      .default = V_tau
-    )
-  )
+# results_df <- results_df %>%
+#   mutate(
+#     V_tau = case_when(
+#       near(V_tau, 0.01041667, tol = 1e-6) ~ 0.12095,
+#       near(V_tau, 0.04166667, tol = 1e-6) ~ 0.48379,
+#       .default = V_tau
+#     )
+#   )
 
 source("heterogeneity_plots.R")
 
