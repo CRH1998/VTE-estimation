@@ -132,7 +132,7 @@ run_one <- function(n, sim_type = c("SB", "Dukes", "Hines", "PM"), randomized = 
     if (sim_scenario == "reduced" && alternative_type == "smooth") {
       V_tau <- beta^2 / 12
     } else if (sim_scenario == "reduced" && alternative_type == "rough") {
-      V_tau <- beta^2 * 0.5 * (1 - exp(-50 * pi^2)) / 12
+      V_tau <- beta^2 * (0.5 - (2 / (5 * pi))^2)
     } 
     print(paste("Running simulation", i, "with n =", n))
     
