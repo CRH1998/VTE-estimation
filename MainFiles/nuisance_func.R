@@ -16,7 +16,6 @@
 #     - residual(a, y, x): The weighted residuals R(z)     #
 #                          for treatment a, outcome y,     #
 #                          and covariates x.               #
-#     - P_X: The marginal covariate distribution.          #
 #     - ate: The average treatment effect (mean of         #
 #            the fitted CATE).                             #
 #     - mean_embedding: The mean of the embedded           #
@@ -114,7 +113,7 @@ source("kernels.R")
 #' @param SL.env Optional environment for custom SuperLearner wrappers.
 #'   Defaults to the SuperLearner namespace for its built-in wrappers.
 #' @return A list with folds, fold_id, x_names, weights, and average(f).
-#'   Each fold contains its row indices, P_X, fitted models, functions mu(a,x),
+#'   Each fold contains its row indices, fitted models, functions mu(a,x),
 #'   pi(x), cate(x), centred_cate(x), embedded_cate(x), residual(z),
 #'   and the scalars ate, mean_embedding, and embedding_norm_sq.
 #'   A covariate vector is one observation. Rows of a matrix or data frame
@@ -123,16 +122,6 @@ source("kernels.R")
 #'   diagonal pairs. average(f) weights f(fold) by the marginal sample size.
 #' @export
 #' @examples
-#' \dontrun{
-#' set.seed(12)
-#' n <- 120
-#' train <- data.frame(A = rbinom(n, 1, 0.5), x1 = rnorm(n), x2 = rnorm(n))
-#' train$Y <- with(train, x2 + A * (1 + x1)) + rnorm(n)
-#' fit <- nuisance_func(train, SL.lib = "SL.glm", K = 3)
-#' x <- data.frame(x1 = c(0, 1), x2 = c(0.5, -0.5))
-#' fit$folds[[1]]$cate(x)
-#' fit$average(function(s) s$embedded_cate(x))
-#' }
 nuisance_func <- function(train_data, 
                           inner_splits = 2L,
                           SL.lib = c("SL.glmnet", "SL.randomForest", "SL.xgboost"),
@@ -234,7 +223,7 @@ nuisance_func <- function(train_data,
 
   
   #-----------------------------------------------------------------------------
-  # 2.0 Fit nuisance functions in each split
+  # 2.0 Fit nuisance functions in each split using .nf_fit_split and store the results in a list of folds.
   #-----------------------------------------------------------------------------
   folds <- lapply(seq_len(inner_splits), function(l) {
     
@@ -270,7 +259,7 @@ nuisance_func <- function(train_data,
 
   
   #-----------------------------------------------------------------------------
-  # 3.0 Average over the marginal folds
+  # 3.0 Average over the marginal folds.
   #-----------------------------------------------------------------------------
   weights <- sizes / n
   
@@ -331,7 +320,6 @@ nuisance_func <- function(train_data,
 #' - centred_cate(x): Function to compute the centred conditional average treatment effect for covariates x.
 #' - embedded_cate(x): Function to compute the embedded centred CATE for covariates x.
 #' - residual(a, y, x): Function to compute the weighted residuals for treatment a, outcome y, and covariates x.
-#' - P_X: Empirical measure function for the marginal covariate distribution.
 #' - ate: Scalar representing the average treatment effect (mean of the fitted CATE).
 #' - mean_embedding: Scalar representing the mean of the embedded centred CATE.
 #' - embedding_norm_sq: Scalar representing the squared norm of the embedded centred CATE.
@@ -348,13 +336,12 @@ nuisance_func <- function(train_data,
   
   
   #-----------------------------------------------------------------------------
-  # 0.0 Prepare kernel and bandwidth
+  # 0.0 Prepare kernel
   #-----------------------------------------------------------------------------
   if (identical(kernel, "median")) {
     kernel <- make_median_gaussian_kernel(X_reg, max_pairs = bandwidth_pairs)
   }
-  # sigma <- if (identical(kernel, .nf_gaussian_kernel)) 1 else attr(kernel, "sigma", exact = TRUE)
-  #kernel <- function(x, y) .nf_gaussian_kernel(x, y, sigma = bandwidth)
+
   
   #-----------------------------------------------------------------------------
   # 1.0 Prepare data
@@ -458,7 +445,6 @@ nuisance_func <- function(train_data,
   #-----------------------------------------------------------------------------
   # 3.4 Compute the empirical measure, plug-in ATE, and the centred CATE on the marginal sample U.
   #-----------------------------------------------------------------------------
-  P_X <- .nf_empirical_measure(U)
   tau_U <- cate(U)
   ate <- mean(tau_U)
   c_U <- tau_U - ate
@@ -521,8 +507,7 @@ nuisance_func <- function(train_data,
        centred_cate = centred_cate,
        embedded_cate = embedded_cate, 
        centred_kernel = centred_kernel,
-       residual = residual, 
-       P_X = P_X, 
+       residual = residual,
        ate = ate,
        mean_embedding = mean(G_U), 
        embedding_norm_sq = mean(c_U * G_U),

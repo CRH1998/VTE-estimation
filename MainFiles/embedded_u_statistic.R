@@ -36,25 +36,39 @@ source("nuisance_func.R")
 ############################################################
 
 # For one outer block and one inner fit, return the sum or the individual kernels
+#' Title
+#'
+#' @param s nuisance fit object from nuisance_func() for the training complement of the outer block.
+#' @param z data frame of evaluation rows for the outer block, with Y, A, and covariates.
+#' @param x covariate matrix for the evaluation rows, with one observation per row.
+#' @param b outer block object with left, right, and train indices.
+#' @param keep_pair_scores logical indicating whether to return the individual 
+#' pairwise scores (TRUE) for the multiplier bootstrap or just the sum (FALSE) for the final test statistic. 
+#' Default is FALSE.
+#'
+#' @returns If keep_pair_scores is FALSE, returns the sum of the pairwise kernels for the block. 
+#' If keep_pair_scores is TRUE, returns a vector of the individual pairwise scores.
+#' @export
+#'
+#' @examples
 .eu_block_sum <- function(s, z, x, b, keep_pair_scores = FALSE) {
-  
   
   #-----------------------------------------------------------------------------
   # 1.0 Calculate the estimated nuisance parameters using the inner fit s and the evaluation data z.
   #-----------------------------------------------------------------------------
-  # Retrieve the R term from the inner fit.
-  r <- s$residual(a = z$A, y = z$Y, x = x)
-  ec <- s$embedded_cate(x)
-  mn <- s$mean_embedding
-  cc <- s$centred_cate(x)
-  psik <- s$embedding_norm_sq
+  # Evaluate the estimated nuisance functions on the evaluation data
+  r <- s$residual(a = z$A, y = z$Y, x = x)  # Weighted residuals
+  ec <- s$embedded_cate(x)                  # Embedded CATE
+  mn <- s$mean_embedding                    # Mean embedding
+  cc <- s$centred_cate(x)                   # Centred CATE
+  psik <- s$embedding_norm_sq               # Squared norm of the embedding corresponding to plug-in estimate of functional
   
   # Calculate the first-order influence function term
   h <- 2 * ((ec - mn) * (r + cc) - psik)
   
   
   #-----------------------------------------------------------------------------
-  # 2.0 Prepare the left and right indices for the block.
+  # 2.0 Prepare the indices for the block.
   #-----------------------------------------------------------------------------
   # Identify the block type. Triangles have only one side, rectangles have two.
   triangle <- identical(b$type, "triangle")
@@ -138,41 +152,8 @@ source("nuisance_func.R")
 #'   is sum(block_sum) / choose(nrow(data), 2). When requested, pair_scores[i,j]
 #'   holds the complete inner-averaged score for original observations i and j.
 #' @export
+#'
 #' @examples
-#' \dontrun{
-#' set.seed(3)
-#' n <- 125L
-#' dat <- data.frame(x1 = rnorm(n), x2 = rnorm(n), A = rbinom(n, 1, 0.5))
-#' dat$Y <- with(dat, x2 + A * (1 + x1)) + rnorm(n)
-#' plan <- make_pair_folds(n, K = 2L, seed = 17L)
-#' set.seed(18)
-#' ans <- crossfit_embedded_u(dat, plan, inner_splits = 2L, K = 3L,
-#'                           SL.lib = "SL.glm", randomized = TRUE, pi_hat = 0.5,
-#'                           keep_pair_scores = TRUE)
-#' ans$estimate
-#' stopifnot(sum(ans$blocks$n_pairs) == choose(n, 2),
-#'           isTRUE(all.equal(sum(ans$pair_scores[upper.tri(ans$pair_scores)]) /
-#'                            ans$n_pairs, ans$estimate)),
-#'           isTRUE(all.equal(ans$estimate,
-#'                            weighted.mean(ans$blocks$block_mean, ans$blocks$n_pairs))))
-#' set.seed(19)
-#' test <- bootstrap_embedded_u(ans, B = 1999L, alpha = 0.05)
-#' test[c("statistic", "critical_value", "p_value", "reject")]
-#' # Reproduce the first Gaussian draw directly from the unordered pairs.
-#' set.seed(19)
-#' xi <- rnorm(n)
-#' upper <- upper.tri(ans$pair_scores)
-#' direct <- 2 / (n - 1) * sum((ans$pair_scores * tcrossprod(xi))[upper])
-#' stopifnot(isTRUE(all.equal(direct, test$draws[1])))
-#' # For this small example, enumerate the unordered pair labels once.
-#' pairs <- do.call(rbind, lapply(plan$blocks, function(b) {
-#'   if (b$type == "triangle") return(t(utils::combn(b$left, 2L)))
-#'   unname(as.matrix(expand.grid(b$left, b$right)))
-#' }))
-#' keys <- paste(pmin(pairs[, 1], pairs[, 2]), pmax(pairs[, 1], pairs[, 2]), sep = "/")
-#' stopifnot(length(keys) == choose(n, 2), all(pairs[, 1] != pairs[, 2]),
-#'           anyDuplicated(keys) == 0L)
-#' }
 crossfit_embedded_u <- function(data, pair_folds, ..., keep_pair_scores = FALSE) {
   
   
@@ -212,28 +193,33 @@ crossfit_embedded_u <- function(data, pair_folds, ..., keep_pair_scores = FALSE)
   
   
   #-----------------------------------------------------------------------------
-  # 2.0 Loop over the outer folds and average the inner-fold scores for each block. 
-  # The outer block trains on the complement of its evaluation rows. 
+  # 2.0 Loop over the blocks and average the inner-fold scores for each block. 
+  # The block trains on the complement of its evaluation rows. 
   # The inner folds train on disjoint subsets of that training complement.
   #-----------------------------------------------------------------------------
   
   for (l in seq_along(blocks)) {
     
-    # Retrieve the l-th outer block and its training complement b$train.
+    # Retrieve the l-th block and its training complement b$train.
     b <- blocks[[l]]
     
-    # Compute the contribution of this outer block to the overall U-statistic. 
+    # Compute the contribution of this block to the overall U-statistic. 
     # The inner folds are averaged within nuisance_func() using fit$average().
     contribution <- tryCatch({
       
-      # Train the nuisance functions on the training complement of this outer block.
+      # Train the nuisance functions on the training complement of this block.
+      # Note that nuisance_func() will internally split b$train into inner folds 
+      # and fit the nuisance functions on each inner fold. The fitted nuisance functions 
+      # are then averaged over the inner folds with fit$average() to produce the final nuisance 
+      # function estimates for this block.
       fit <- nuisance_func(train_data = data[b$train, , drop = FALSE], ...)
       
-      # Select the evaluation rows for this outer block and the covariates used in the nuisance fit.
+      # Select the evaluation rows z for this outer block. Here x is the covariate matrix for the evaluation rows.
       z <- data[c(b$left, b$right), , drop = FALSE]
       x <- z[, fit$x_names, drop = FALSE]
       
-      # Average the inner-fold kernels for this outer block
+      # Apply .eu_block_sum to each inner fold with the fitted nuisance functions from fit
+      # and the evaluation data z and x.
       fit$average(function(s) .eu_block_sum(s, z, x, b, keep_pair_scores))
       
     }, error = function(err) {
