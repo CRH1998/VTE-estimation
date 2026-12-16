@@ -2,16 +2,14 @@
 #                           Test survival functions                            #
 ################################################################################
 #                                                                              #
-# This script is used to test the survival estimation and simulation functions #
+#     This script is used to test the survival estimation and run simulation   #
+#     studies                                                                  #
 #                                                                              #
 ################################################################################
 #                                                                              #
 #                               Dependencies                                   #
 #                                                                              #
-# survival_simluation.R                                                        #
-# survival_estimation.R                                                        #
-# u_statistic_crossfit.R                                                       #
-# survival_multiplier_bootstrap.R                                              #
+
 setwd(dirname(rstudioapi::getActiveDocumentContext()$path))
 source("survival_simulation.R")
 source("survival_estimation.R")

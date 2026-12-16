@@ -104,31 +104,3 @@ simulate_nonproportional_survival <- function(
   data.frame(A = A, time = time)
 }
 #-------------------------------------------------------------------------------
-
-
-beta_values <- c(0, 0.1823216, 0.2623643, 0.4054651)   # Baseline log hazard ratios corresponding to HR = 1, 1.2, 1.3, 1.5
-time_effect_values <- c(0, -0.1823216, -0.2623643, -0.4054651)               # Time-dependent effect values to test
-
-test_data <- simulate_nonproportional_survival(n = 400, 
-                                               beta = 1, 
-                                               delta = -0.75, 
-                                               p = 0.5, 
-                                               rate = 1, 
-                                               seed = NULL)
-
-km_fit <- survfit(Surv(time, rep(1, nrow(test_data))) ~ A, data = test_data)
-
-# Option 1: Publication-ready plot with risk table using survminer
-ggsurvplot(
-  km_fit,
-  data = test_data,
-  pval = TRUE,
-  conf.int = TRUE,
-  risk.table = TRUE,
-  legend.labs = c("Control (A = 0)", "Treatment (A = 1)"),
-  xlab = "Time",
-  ylab = "Survival Probability"
-)
-
-
-
