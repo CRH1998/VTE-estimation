@@ -1,7 +1,4 @@
-
-
-
-
+# Script to run simulations in parallel on external server.
 
 
 

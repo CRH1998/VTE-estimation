@@ -1,7 +1,10 @@
 #############################
 #     Simulation study      #
 #############################
-
+# This script contains the code for setting up the simulation study.
+# The simulations are not run in this script, but the parameters and 
+# settings for the simulations are defined here. The actual simulations
+# are run in on an external server from the main.R script.
 
 ############################################################
 #                         Packages                         #

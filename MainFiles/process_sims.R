@@ -3,7 +3,7 @@
 #-------------------------------------------------------------------------------
 
 # Load simulations
-load("MainFiles/rough26112026_med.rda")
+load("MainFiles/SimResults/rough26112026_med.rda")
 
 
 # One list element per setting, with replicates in columns
