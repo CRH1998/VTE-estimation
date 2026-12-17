@@ -124,7 +124,7 @@ check_survival_vals <- function(fit, threshold = 0.01){
 crossfit_survival <- function(data, 
                               tau = 1, 
                               K = 2L,
-                              fit_nuisance = fit_nuisance,
+                              fit_nuisance,
                               s_floor = 0.05, split_seed = NULL) {
 
   #browser()
